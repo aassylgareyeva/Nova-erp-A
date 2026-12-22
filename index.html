@@ -952,5 +952,367 @@ if(novaHeader){
 
 openModule("Human Resources");
 </script>
+
+<script>
+(function(){
+
+const HR_KEY = "nova_hr_v3";
+
+let hr;
+
+try {
+  hr = JSON.parse(localStorage.getItem(HR_KEY));
+} catch(e) {}
+
+if(!hr || !Array.isArray(hr.staff)){
+  hr = {
+    staff: novaStaff.map((e,i)=>({
+      id:i+1,
+      name:e[0],
+      role:e[1],
+      salary:e[2],
+      department:e[3],
+      status:"Active",
+      attendance:"Present",
+      performance:80
+    }))
+  };
+}
+
+function persist(){
+  localStorage.setItem(HR_KEY,JSON.stringify(hr));
+}
+
+function esc(v){
+  return String(v).replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+function active(){
+  return hr.staff.filter(e=>e.status==="Active");
+}
+
+function payroll(){
+  return active().reduce(
+    (s,e)=>s+Math.round(e.salary*100),0
+  )/100;
+}
+
+function month(){
+  return Math.floor((state.day-1)/30)+1;
+}
+
+function history(){
+  return state.transactions.filter(
+    t=>t.novaPayrollMonth!==undefined
+  );
+}
+
+const departments=[
+  "Management",
+  "Finance & Accounting",
+  "Human Resources",
+  "Sales & Marketing",
+  "Operations"
+];
+
+const previousModule=openModule;
+
+openModule=function(name){
+  previousModule(name);
+
+  if(name==="Human Resources"){
+    renderHR();
+  }
+};
+
+function renderHR(){
+  document.getElementById("content").innerHTML=`
+    <h1>Human Resources</h1>
+    <p>NOVA GROUP | Workforce Management</p>
+
+    <div class="grid">
+      ${card("Active employees",active().length)}
+      ${card("Monthly payroll",money(payroll()))}
+      ${card("Payroll month",month())}
+      ${card("Present today",active().filter(
+        e=>e.attendance==="Present"
+      ).length)}
+    </div>
+
+    <div class="card">
+      <h3>HR Operations</h3>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button onclick="novaEditHR(0)">
+          + Hire employee
+        </button>
+
+        <button onclick="novaRunPayroll()">
+          Run payroll
+        </button>
+
+        <button onclick="novaPayrollHistory()">
+          Payroll history
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <small>EXECUTIVE MANAGEMENT</small>
+      <h2>Alissa Assylgareyeva</h2>
+      <p>General Manager & CEO</p>
+      <p>Executive Assistant: Amelie Laurent</p>
+    </div>
+
+    <h2>Employee Directory</h2>
+
+    <div class="grid">
+      ${hr.staff.map(e=>`
+        <div class="card">
+          <small>EMP-${String(e.id).padStart(3,"0")}</small>
+
+          <h3>${esc(e.name)}</h3>
+          <p>${esc(e.role)}</p>
+          <p>${esc(e.department)}</p>
+
+          <small>MONTHLY SALARY</small>
+          <h3>${money(e.salary)}</h3>
+
+          <p>Status: ${esc(e.status)}</p>
+          <p>Attendance: ${esc(e.attendance)}</p>
+          <p>Performance: ${e.performance}%</p>
+
+          <div style="background:#e2e8f0;
+          height:8px;border-radius:8px;overflow:hidden">
+            <div style="background:#285584;
+            height:8px;width:${e.performance}%"></div>
+          </div>
+
+          <p>
+            <button onclick="novaEditHR(${e.id})">
+              Manage employee
+            </button>
+          </p>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+window.novaEditHR=function(id){
+
+  const e=hr.staff.find(x=>x.id===id)||{
+    name:"",
+    role:"",
+    salary:"",
+    department:"Management",
+    status:"Active",
+    attendance:"Present",
+    performance:80
+  };
+
+  document.getElementById("content").innerHTML=`
+
+    <button onclick="openModule('Human Resources')">
+      Back to employees
+    </button>
+
+    <h1>${id?"Employee Profile":"Recruitment"}</h1>
+
+    <div class="card">
+
+      <form onsubmit="novaSaveHR(event,${id})">
+
+        <p>Full name</p>
+        <input id="hrName" required
+        maxlength="100" value="${esc(e.name)}">
+
+        <p>Position</p>
+        <input id="hrRole" required
+        maxlength="100" value="${esc(e.role)}">
+
+        <p>Department</p>
+        <select id="hrDepartment">
+          ${departments.map(d=>`
+            <option ${d===e.department?"selected":""}>
+              ${esc(d)}
+            </option>
+          `).join("")}
+        </select>
+
+        <p>Monthly salary (USD)</p>
+        <input id="hrSalary" type="number"
+        min="1" max="1000000" step="0.01"
+        required value="${e.salary}">
+
+        <p>Attendance</p>
+        <select id="hrAttendance">
+          ${["Present","Absent","Annual leave",
+          "Sick leave","Remote work"].map(a=>`
+            <option ${a===e.attendance?"selected":""}>
+              ${a}
+            </option>
+          `).join("")}
+        </select>
+
+        <p>Performance score (%)</p>
+        <input id="hrPerformance" type="number"
+        min="0" max="100" step="1"
+        required value="${e.performance}">
+
+        <p>
+          <button type="submit">
+            ${id?"Save changes":"Hire employee"}
+          </button>
+        </p>
+
+      </form>
+
+      ${id && e.status==="Active"?`
+        <button style="background:#a83b3b"
+        onclick="novaTerminate(${id})">
+          Terminate employment
+        </button>
+      `:""}
+
+    </div>
+  `;
+};
+
+window.novaSaveHR=function(event,id){
+
+  event.preventDefault();
+
+  const name=document.getElementById("hrName").value.trim();
+  const role=document.getElementById("hrRole").value.trim();
+  const salary=Number(document.getElementById("hrSalary").value);
+  const performance=Number(document.getElementById("hrPerformance").value);
+
+  if(!name || !role || !Number.isFinite(salary)
+  || salary<=0 || !Number.isInteger(performance)
+  || performance<0 || performance>100){
+    alert("Please enter valid employee information.");
+    return;
+  }
+
+  const data={
+    name,
+    role,
+    salary:Math.round(salary*100)/100,
+    department:document.getElementById("hrDepartment").value,
+    attendance:document.getElementById("hrAttendance").value,
+    performance
+  };
+
+  if(id){
+    const e=hr.staff.find(x=>x.id===id);
+    if(!e)return;
+    Object.assign(e,data);
+  }else{
+    hr.staff.push({
+      ...data,
+      id:Math.max(0,...hr.staff.map(x=>x.id))+1,
+      status:"Active"
+    });
+  }
+
+  persist();
+  renderHR();
+};
+
+window.novaTerminate=function(id){
+
+  const e=hr.staff.find(x=>x.id===id);
+
+  if(!e || e.status!=="Active")return;
+
+  if(!confirm("Terminate employment of "+e.name+"?"))return;
+
+  e.status="Terminated";
+  e.attendance="Not applicable";
+
+  persist();
+  renderHR();
+};
+
+window.novaRunPayroll=function(){
+
+  const m=month();
+  const amount=payroll();
+
+  if(history().some(t=>t.novaPayrollMonth===m)){
+    alert("Payroll has already been paid for this month.");
+    return;
+  }
+
+  if(amount<=0){
+    alert("No active employees.");
+    return;
+  }
+
+  if(amount>totals().cash){
+    alert("Insufficient cash balance.");
+    return;
+  }
+
+  if(!confirm("Approve monthly payroll of "+money(amount)+"?")){
+    return;
+  }
+
+  state.transactions.push({
+    description:"Employee salaries - Month "+m,
+    type:"Expense",
+    amount:amount,
+    novaPayrollMonth:m,
+    businessDay:state.day,
+    employeeCount:active().length
+  });
+
+  save();
+
+  alert("Payroll successfully posted.");
+  renderHR();
+};
+
+window.novaPayrollHistory=function(){
+
+  document.getElementById("content").innerHTML=`
+
+    <button onclick="openModule('Human Resources')">
+      Back to HR
+    </button>
+
+    <h1>Payroll History</h1>
+
+    ${history().length===0?`
+      <div class="card">
+        No payroll payments recorded.
+      </div>
+    `:history().map(p=>`
+      <div class="card">
+        <small>PAYROLL | MONTH ${p.novaPayrollMonth}</small>
+        <h3>${money(p.amount)}</h3>
+        <p>Employees: ${p.employeeCount}</p>
+        <p>Business day: ${p.businessDay}</p>
+        <p style="color:green">Paid</p>
+        <hr>
+        <p>Debit: Salaries Expense</p>
+        <p>Credit: Cash</p>
+      </div>
+    `).join("")}
+  `;
+};
+
+persist();
+openModule("Human Resources");
+
+})();
+</script>
 </body>
 </html>
