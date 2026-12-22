@@ -406,5 +406,200 @@ function nextBusinessDay(){
 
 openModule("Dashboard");
 </script>
+
+<script>
+const scenarios = [
+  {
+    sender: "Alexander Morgan",
+    role: "Chief Financial Officer",
+    subject: "Office operating budget",
+    message: "Please approve $2,500 for monthly office operating expenses.",
+    amount: 2500,
+    type: "Expense"
+  },
+  {
+    sender: "Daniel Carter",
+    role: "Sales Director",
+    subject: "International hotel contract",
+    message: "A hotel partner offers an advance payment of $15,000 for consulting services. Please approve the agreement and receipt of the advance.",
+    amount: 15000,
+    type: "Advance"
+  },
+  {
+    sender: "Sofia Bennett",
+    role: "Marketing Director",
+    subject: "Digital marketing campaign",
+    message: "Requesting $3,200 for an international tourism advertising campaign.",
+    amount: 3200,
+    type: "Expense"
+  },
+  {
+    sender: "Emma Wilson",
+    role: "HR Director",
+    subject: "Employee training programme",
+    message: "Please approve $1,800 for hospitality management training.",
+    amount: 1800,
+    type: "Expense"
+  },
+  {
+    sender: "James Miller",
+    role: "Operations Manager",
+    subject: "Supplier service payment",
+    message: "Requesting $4,500 for completed operational support services.",
+    amount: 4500,
+    type: "Expense"
+  }
+];
+
+state.requests = state.requests || [];
+state.advances = state.advances || [];
+
+function generateRequests(){
+  if(state.requests.some(r=>r.day===state.day)) return;
+  let s=scenarios[(state.day-1)%scenarios.length];
+  state.requests.push({
+    ...s,
+    id:state.day,
+    day:state.day,
+    status:"Pending"
+  });
+  save();
+}
+
+const originalTotals=totals;
+
+totals=function(){
+  const t=originalTotals();
+  const advances=state.advances.reduce((a,b)=>a+b.amount,0);
+  t.cash+=advances;
+  t.liabilities=advances;
+  return t;
+};
+
+const originalOpenModule=openModule;
+
+openModule=function(name){
+  originalOpenModule(name);
+
+  if(name==="Dashboard"){
+    generateRequests();
+    document.getElementById("content").insertAdjacentHTML(
+      "beforeend",
+      `<div class="card">
+      <h3>Executive notifications</h3>
+      <p>${state.requests.filter(r=>r.status==="Pending").length} pending management requests</p>
+      <button onclick="openModule('Executive Office')">Open Executive Office</button>
+      </div>`
+    );
+  }
+
+  if(name==="Executive Office"){
+    generateRequests();
+    renderExecutive();
+  }
+
+  if(name==="Accounting" && state.advances.length){
+    const t=totals();
+    document.getElementById("content").innerHTML=
+      `<h1>Accounting</h1>
+      <div class="card">
+      <h3>General Journal</h3>
+      <table>
+      <tr><th>Account</th><th>Debit</th><th>Credit</th></tr>
+      <tr><td>Cash</td><td>$100,000</td><td>-</td></tr>
+      <tr><td>Share capital</td><td>-</td><td>$100,000</td></tr>
+      ${state.transactions.map(x=>`
+      <tr><td>${x.type==="Income"?"Cash":"Operating expenses"}</td><td>${money(x.amount)}</td><td>-</td></tr>
+      <tr><td>${x.type==="Income"?"Revenue":"Cash"}</td><td>-</td><td>${money(x.amount)}</td></tr>`).join("")}
+      ${state.advances.map(x=>`
+      <tr><td>Cash</td><td>${money(x.amount)}</td><td>-</td></tr>
+      <tr><td>Unearned revenue</td><td>-</td><td>${money(x.amount)}</td></tr>`).join("")}
+      </table></div>
+      <div class="card">
+      <h3>Balance Sheet</h3>
+      <p>Assets: ${money(t.cash)}</p>
+      <p>Liabilities: ${money(t.liabilities)}</p>
+      <p>Equity: ${money(100000+t.profit)}</p>
+      </div>`;
+  }
+};
+
+function renderExecutive(){
+  let pending=state.requests.filter(r=>r.status==="Pending").length;
+
+  document.getElementById("content").innerHTML=`
+  <h1>Executive Office</h1>
+  <p>General Manager | Business Day ${state.day}</p>
+
+  <div class="grid">
+    ${card("Pending approvals",pending)}
+    ${card("Decisions completed",state.requests.length-pending)}
+  </div>
+
+  <h2>Corporate Inbox</h2>
+
+  ${state.requests.slice().reverse().map(r=>`
+    <div class="card">
+      <small>INTERNAL CORRESPONDENCE | DAY ${r.day}</small>
+      <h3>${r.subject}</h3>
+      <p><b>${r.sender}</b><br>${r.role}</p>
+      <p>${r.message}</p>
+      <h3>${money(r.amount)}</h3>
+      <p>Status: <b>${r.status}</b></p>
+
+      ${r.status==="Pending"?`
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button style="background:#16734b" onclick="makeDecision(${r.id},'Approved')">Approve</button>
+        <button style="background:#a83b3b" onclick="makeDecision(${r.id},'Rejected')">Reject</button>
+        <button style="background:#986b22" onclick="makeDecision(${r.id},'Revision requested')">Request changes</button>
+      </div>`:""}
+    </div>
+  `).join("")}
+
+  <button onclick="nextBusinessDay()">Next business day</button>
+  `;
+}
+
+function makeDecision(id,status){
+  let r=state.requests.find(x=>x.id===id);
+  if(!r || r.status!=="Pending") return;
+
+  if(status==="Approved"){
+    if(r.type==="Expense"){
+      if(r.amount>totals().cash){
+        alert("Insufficient cash balance");
+        return;
+      }
+      state.transactions.push({
+        description:r.subject,
+        type:"Expense",
+        amount:r.amount
+      });
+    }else if(r.type==="Advance"){
+      state.advances.push({
+        description:r.subject,
+        amount:r.amount
+      });
+    }
+  }
+
+  r.status=status;
+  save();
+  renderExecutive();
+}
+
+function nextBusinessDay(){
+  if(state.requests.some(r=>r.status==="Pending")){
+    alert("Please complete all pending management decisions first.");
+    return;
+  }
+  state.day++;
+  generateRequests();
+  save();
+  renderExecutive();
+}
+
+openModule("Dashboard");
+</script>
 </body>
 </html>
