@@ -111,5 +111,105 @@ openModule('Finance');
 }
 openModule('Dashboard');
 </script>
+
+<style>
+:root {
+  --navy: #101e35;
+  --blue: #285584;
+  --muted: #64748b;
+}
+body {
+  background: #f1f4f9;
+}
+header {
+  padding: 22px 26px;
+  border-bottom: 1px solid #30445f;
+}
+header h2 {
+  font-size: 24px;
+  letter-spacing: 4px;
+}
+nav {
+  gap: 5px;
+}
+nav button {
+  min-height: 44px;
+  font-weight: 500;
+  transition: background .2s;
+}
+main {
+  padding: 24px;
+  min-width: 0;
+}
+.grid {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+}
+.card {
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #10203808;
+}
+.card small {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+}
+.amount {
+  font-size: clamp(18px,2.4vw,28px);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+input,select {
+  min-height: 46px;
+  background: #f8fafc;
+}
+button {
+  min-height: 44px;
+}
+@media(min-width: 700px) {
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: 90px;
+  }
+  nav {
+    position: fixed;
+    top: 90px;
+    bottom: 0;
+    left: 0;
+    width: 200px;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    overflow-y: auto;
+    align-items: stretch;
+  }
+  nav button {
+    text-align: left;
+    width: 100%;
+  }
+  main {
+    margin-left: 200px;
+  }
+}
+@media(min-width: 1150px) {
+  .grid {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+}
+@media(max-width: 420px) {
+  main {
+    padding: 12px;
+  }
+  .card {
+    padding: 12px;
+  }
+  .amount {
+    font-size: 17px;
+  }
+}
+</style>
 </body>
 </html>
