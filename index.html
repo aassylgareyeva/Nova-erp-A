@@ -103,7 +103,7 @@ e.preventDefault();
 let amount=Math.round(Number(document.getElementById('amount').value)*100)/100;
 let description=document.getElementById('description').value.trim();
 let type=document.getElementById('type').value;
-if(!description||!Number.isFinite(amount)||am ount<=0)return;
+if(!description||!Number.isFinite(amount)||amount<=0)return;
 if(type==='Expense'&&amount>totals().cash){alert('Insufficient cash balance');return}
 state.transactions.push({description,type,amount});
 save();
