@@ -601,5 +601,356 @@ function nextBusinessDay(){
 
 openModule("Dashboard");
 </script>
+
+<script>
+const newStaff = [
+  ["Justin Jayden Francis", "Chief Financial Officer", 4500],
+  ["Evelina Morozova", "HR Director", 3500],
+  ["Artur-Tamerlan Sultanov", "Sales Director", 4000],
+  ["Adriana Rossi", "Marketing Director", 3800],
+  ["Akhmadjon Akhmedov", "Operations Manager", 3500],
+  ["Imaan Ashlin", "Senior Accountant", 2800],
+  ["Tan Ming Zher", "Accountant", 2200],
+  ["Elina Safina", "HR Specialist", 2000],
+  ["Annamuhammet Meretgeldiyev", "Sales Representative", 1800],
+  ["Vanessa Miller", "Sales Representative", 1800],
+  ["Toh Ming Cheng", "Procurement Specialist", 2200],
+  ["Kyran Kam Ming Jie", "Operations Specialist", 2000]
+];
+
+employees.splice(0, employees.length, ...newStaff);
+
+const directorNames = {
+  "Chief Financial Officer": "Justin Jayden Francis",
+  "HR Director": "Evelina Morozova",
+  "Sales Director": "Artur-Tamerlan Sultanov",
+  "Marketing Director": "Adriana Rossi",
+  "Operations Manager": "Akhmadjon Akhmedov"
+};
+
+scenarios.forEach(s => {
+  if(directorNames[s.role]){
+    s.sender = directorNames[s.role];
+  }
+});
+
+state.requests.forEach(r => {
+  if(directorNames[r.role]){
+    r.sender = directorNames[r.role];
+  }
+});
+
+state.management = {
+  name: "Alissa Assylgareyeva",
+  position: "General Manager & CEO",
+  assistant: "Amelie Laurent"
+};
+
+save();
+
+const staffModule = openModule;
+
+openModule = function(name){
+  staffModule(name);
+
+  if(name === "Human Resources"){
+    const payroll = newStaff.reduce(
+      (sum,e) => sum + e[2], 0
+    );
+
+    document.getElementById("content").innerHTML = `
+      <h1>Human Resources</h1>
+      <p>NOVA GROUP | Employee Directory</p>
+
+      <div class="grid">
+        ${card("Employees", newStaff.length)}
+        ${card("Monthly payroll", money(payroll))}
+        ${card("Departments", 5)}
+      </div>
+
+      <div class="card">
+        <small>EXECUTIVE MANAGEMENT</small>
+        <h2>Alissa Assylgareyeva</h2>
+        <p>General Manager & CEO</p>
+        <hr>
+        <h3>Amelie Laurent</h3>
+        <p>Executive Assistant</p>
+        <small>Additional executive role</small>
+      </div>
+
+      <h2>Employee Directory</h2>
+
+      <div class="grid">
+        ${newStaff.map((e,i)=>`
+          <div class="card">
+            <div style="
+              width:48px;
+              height:48px;
+              border-radius:50%;
+              background:#172b48;
+              color:white;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+              font-weight:bold;
+            ">
+              ${e[0].split(" ").slice(0,2)
+              .map(n=>n[0]).join("")}
+            </div>
+
+            <p><small>EMP-${String(i+1)
+            .padStart(3,"0")}</small></p>
+
+            <h3>${e[0]}</h3>
+            <p>${e[1]}</p>
+
+            <small>Monthly salary</small>
+            <h3>${money(e[2])}</h3>
+
+            <button onclick="viewStaff(${i})">
+              View profile
+            </button>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+};
+
+function viewStaff(i){
+  const e = newStaff[i];
+  if(!e) return;
+
+  const departments = [
+    "Finance & Accounting",
+    "Human Resources",
+    "Sales & Marketing",
+    "Sales & Marketing",
+    "Operations",
+    "Finance & Accounting",
+    "Finance & Accounting",
+    "Human Resources",
+    "Sales & Marketing",
+    "Sales & Marketing",
+    "Operations",
+    "Operations"
+  ];
+
+  document.getElementById("content").innerHTML = `
+    <button onclick="openModule('Human Resources')">
+      Back to employees
+    </button>
+
+    <h1>Employee Profile</h1>
+
+    <div class="card">
+      <small>NOVA GROUP | PERSONNEL FILE</small>
+      <h2>${e[0]}</h2>
+      <p>${e[1]}</p>
+      <hr>
+      <p><b>Employee ID:</b>
+      EMP-${String(i+1).padStart(3,"0")}</p>
+      <p><b>Department:</b> ${departments[i]}</p>
+      <p><b>Employment:</b> Full-time</p>
+      <p><b>Status:</b> Active</p>
+      <p><b>Monthly salary:</b> ${money(e[2])}</p>
+      <p><b>Annual salary:</b> ${money(e[2]*12)}</p>
+      <p><b>Currency:</b> USD</p>
+    </div>
+  `;
+}
+
+document.querySelector("header small").textContent =
+  "NOVA GROUP | Alissa Assylgareyeva | CEO";
+
+openModule("Human Resources");
+</script>
+
+<script>
+const novaStaff = [
+  ["Justin Jayden Francis","Chief Financial Officer",4500,"Finance & Accounting"],
+  ["Evelina Morozova","HR Director",3500,"Human Resources"],
+  ["Artur-Tamerlan Sultanov","Sales Director",4000,"Sales & Marketing"],
+  ["Adriana Rossi","Marketing Director",3800,"Sales & Marketing"],
+  ["Akhmadjon Akhmedov","Operations Manager",3500,"Operations"],
+  ["Imaan Ashlin","Senior Accountant",2800,"Finance & Accounting"],
+  ["Tan Ming Zher","Accountant",2200,"Finance & Accounting"],
+  ["Elina Safina","HR Specialist",2000,"Human Resources"],
+  ["Annamuhammet Meretgeldiyev","Sales Representative",1800,"Sales & Marketing"],
+  ["Vanessa Miller","Sales Representative",1800,"Sales & Marketing"],
+  ["Toh Ming Cheng","Procurement Specialist",2200,"Operations"],
+  ["Kyran Kam Ming Jie","Operations Specialist",2000,"Operations"]
+];
+
+const novaDirectors = {
+  "Chief Financial Officer":"Justin Jayden Francis",
+  "HR Director":"Evelina Morozova",
+  "Sales Director":"Artur-Tamerlan Sultanov",
+  "Marketing Director":"Adriana Rossi",
+  "Operations Manager":"Akhmadjon Akhmedov"
+};
+
+scenarios.forEach(s => {
+  if(novaDirectors[s.role]){
+    s.sender = novaDirectors[s.role];
+  }
+});
+
+state.requests.forEach(r => {
+  if(novaDirectors[r.role]){
+    r.sender = novaDirectors[r.role];
+  }
+});
+
+state.staff = novaStaff;
+
+state.management = {
+  name:"Alissa Assylgareyeva",
+  position:"General Manager & CEO",
+  assistant:"Amelie Laurent"
+};
+
+save();
+
+const novaPreviousModule = openModule;
+
+openModule = function(name){
+  novaPreviousModule(name);
+
+  if(name === "Human Resources"){
+    novaRenderHR();
+  }
+};
+
+function novaRenderHR(){
+  const payroll = novaStaff.reduce(
+    (sum,e) => sum + e[2],0
+  );
+
+  document.getElementById("content").innerHTML = `
+    <h1>Human Resources</h1>
+    <p>NOVA GROUP | Personnel Management</p>
+
+    <div class="grid">
+      ${card("Employees",novaStaff.length)}
+      ${card("Monthly payroll",money(payroll))}
+      ${card("Departments",5)}
+    </div>
+
+    <div class="card">
+      <small>EXECUTIVE MANAGEMENT</small>
+      <h2>Alissa Assylgareyeva</h2>
+      <p>General Manager & CEO</p>
+      <hr>
+      <h3>Amelie Laurent</h3>
+      <p>Executive Assistant</p>
+    </div>
+
+    <h2>Employee Directory</h2>
+
+    <div class="grid">
+      ${novaStaff.map((e,i)=>`
+        <div class="card">
+
+          <div style="
+            width:52px;
+            height:52px;
+            border-radius:50%;
+            background:#172b48;
+            color:white;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-weight:bold;
+          ">
+            ${e[0].split(" ").slice(0,2)
+            .map(n=>n[0]).join("")}
+          </div>
+
+          <p>
+            <small>
+              EMP-${String(i+1).padStart(3,"0")}
+            </small>
+          </p>
+
+          <h3>${e[0]}</h3>
+          <p>${e[1]}</p>
+
+          <small>${e[3]}</small>
+
+          <p>Monthly salary</p>
+          <h3>${money(e[2])}</h3>
+
+          <p style="color:#16804b">
+            Active employee
+          </p>
+
+          <button onclick="novaProfile(${i})">
+            View profile
+          </button>
+
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function novaProfile(i){
+  const e = novaStaff[i];
+  if(!e) return;
+
+  document.getElementById("content").innerHTML = `
+
+    <button onclick="openModule('Human Resources')">
+      Back to employees
+    </button>
+
+    <h1>Employee Profile</h1>
+
+    <div class="card">
+      <small>NOVA GROUP | PERSONNEL FILE</small>
+
+      <h2>${e[0]}</h2>
+      <p>${e[1]}</p>
+
+      <hr>
+
+      <p><b>Employee ID:</b>
+        EMP-${String(i+1).padStart(3,"0")}
+      </p>
+
+      <p><b>Department:</b> ${e[3]}</p>
+
+      <p><b>Employment:</b> Full-time</p>
+
+      <p><b>Status:</b> Active</p>
+
+      <p><b>Monthly salary:</b>
+        ${money(e[2])}
+      </p>
+
+      <p><b>Annual salary:</b>
+        ${money(e[2]*12)}
+      </p>
+
+      <p><b>Currency:</b> USD</p>
+
+      <p><b>Reporting to:</b>
+        Department management
+      </p>
+
+    </div>
+  `;
+}
+
+const novaHeader = document.querySelector("header small");
+
+if(novaHeader){
+  novaHeader.textContent =
+    "NOVA GROUP | Alissa Assylgareyeva | CEO";
+}
+
+openModule("Human Resources");
+</script>
 </body>
 </html>
